@@ -10,13 +10,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 API_DIR="${API_DIR:-../CoreSync}"
 
-# URLs do túnel no log, da mais recente para a mais antiga. Lê primeiro só o
-# fim do log (--tail): com o container reiniciado (não recriado) o log guarda
-# túneis antigos, e a leitura do log inteiro pode parar antes das linhas da
-# execução atual, devolvendo uma URL morta.
+# URLs do túnel no log, da mais recente para a mais antiga. Com o container
+# reiniciado (não recriado) o log guarda túneis antigos, e uma linha corrompida
+# no arquivo de log (desligamento sem parar o Docker) faz a leitura que passa
+# por ela parar ali — até com --tail grande. Por isso lê fins de log de vários
+# tamanhos, começando pelos menores, e testa cada URL antes de usar.
 tunnel_urls() {
   local n
-  for n in 30 100 all; do
+  for n in $(seq 5 5 60) 200 all; do
     docker compose --project-directory "$API_DIR" logs --no-log-prefix --tail "$n" tunnel 2>/dev/null \
       | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | grep -v '^https://api\.' | tac
   done | awk '!seen[$0]++'
