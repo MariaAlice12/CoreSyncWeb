@@ -10,10 +10,30 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 API_DIR="${API_DIR:-../CoreSync}"
 
-TUNNEL_URL=$(docker compose --project-directory "$API_DIR" logs tunnel 2>/dev/null \
-  | grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' | tail -1)
+# URLs do túnel no log, da mais recente para a mais antiga. Lê primeiro só o
+# fim do log (--tail): com o container reiniciado (não recriado) o log guarda
+# túneis antigos, e a leitura do log inteiro pode parar antes das linhas da
+# execução atual, devolvendo uma URL morta.
+tunnel_urls() {
+  local n
+  for n in 30 100 all; do
+    docker compose --project-directory "$API_DIR" logs --no-log-prefix --tail "$n" tunnel 2>/dev/null \
+      | grep -oE 'https://[a-z0-9-]+\.trycloudflare\.com' | grep -v '^https://api\.' | tac
+  done | awk '!seen[$0]++'
+}
+
+# Só aceita a URL que responde de verdade em /backend/ (o túnel novo pode levar
+# alguns segundos para ficar acessível depois do start).
+TUNNEL_URL=""
+for _ in $(seq 12); do
+  for url in $(tunnel_urls); do
+    code=$(curl -s -o /dev/null -m 10 -w '%{http_code}' "$url/backend/" || true)
+    if [ "$code" != "000" ] && [ "$code" -lt 500 ]; then TUNNEL_URL=$url; break 2; fi
+  done
+  sleep 5
+done
 if [ -z "$TUNNEL_URL" ]; then
-  echo "URL do túnel não encontrada. Suba a API: (cd $API_DIR && ./scripts/start.sh)" >&2
+  echo "Nenhum túnel respondendo. Suba a API: (cd $API_DIR && ./scripts/start.sh)" >&2
   exit 1
 fi
 echo "Túnel: $TUNNEL_URL"
@@ -35,3 +55,4 @@ git commit -q -m "chore(deploy): atualiza URL do túnel no vercel.json" -- verce
 git pull -q --rebase --autostash origin main
 git push -q origin main
 echo "Push feito; o Vercel vai publicar em ~1 min: https://coresync-web-orcin.vercel.app"
+echo "Confira: curl -s -o /dev/null -w '%{http_code}\n' https://coresync-web-orcin.vercel.app/backend/"
