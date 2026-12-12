@@ -1,0 +1,20 @@
+.not-found {
+  text-align: center;
+}
+
+.not-found__code {
+  font-size: 56px;
+  font-weight: 600;
+  line-height: 1;
+  color: #6366f1;
+}
+
+.not-found h1 {
+  margin-bottom: 0;
+}
+
+.not-found__text {
+  font-size: 14px;
+  color: #64748b;
+  margin: 0 0 8px;
+}

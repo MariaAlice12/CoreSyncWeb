@@ -17,6 +17,7 @@ import EditEvent from './pages/EditEvent'
 import EventDetail from './pages/EventDetail'
 import ProfilePage from './pages/ProfilePage'
 import Agenda from './pages/Agenda'
+import NotFound from './pages/NotFound'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -46,6 +47,7 @@ createRoot(document.getElementById('root')!).render(
               <Route path="/criar-evento" element={<CreateEvent />} />
               <Route path="/editar-evento/:id" element={<EditEvent />} />
             </Route>
+            <Route path="*" element={<NotFound />} />
           </Routes>
         </NotificationProvider>
       </AuthProvider>
