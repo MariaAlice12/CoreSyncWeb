@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import './style.css'
 import NotificationBell from '../../components/NotificationBell'
 import { useAuth } from '../../contexts/auth'
@@ -14,9 +14,14 @@ import BracketVisual from '../../components/BracketVisual'
 import TrainingAttendance from '../../components/TrainingAttendance'
 import AthletePerformanceView from '../../components/AthletePerformanceView'
 import ProfessorFilter from '../../components/ProfessorFilter'
+import ConfirmDialog from '../../components/ConfirmDialog'
+import ErrorBanner from '../../components/ErrorBanner'
+import { bracketLabel } from '../../utils/events'
+import { prefetchPages } from '../../utils/prefetch'
 import { filterByProfessor } from '../../utils/professorFilter'
 
 type Tab = 'treinos' | 'alunos' | 'presencas' | 'eventos' | 'desempenho'
+const TABS: Tab[] = ['treinos', 'alunos', 'presencas', 'eventos', 'desempenho']
 
 const WEEKDAY_LABEL: Record<string, string> = {
   segunda: 'Segunda', terca: 'Terça', quarta: 'Quarta',
@@ -28,7 +33,10 @@ function formatWeekdays(weekdays: string[]): string {
 }
 
 function ProfessorDashboard() {
-  const [tab, setTab] = useState<Tab>('treinos')
+  // A aba fica na URL (?tab=eventos): voltar de "Criar evento" cai nela.
+  const [searchParams, setSearchParams] = useSearchParams()
+  const tabParam = searchParams.get('tab') as Tab | null
+  const tab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'treinos'
   const [trainings, setTrainings] = useState<Training[]>([])
   const [enrollments, setEnrollments] = useState<Enrollment[]>([])
   const [events, setEvents] = useState<Event[]>([])
@@ -38,11 +46,16 @@ function ProfessorDashboard() {
   const [loadingEnrollments, setLoadingEnrollments] = useState(true)
   const [loadingEvents, setLoadingEvents] = useState(true)
   const [loadingPerformance, setLoadingPerformance] = useState(true)
+  // Falha ao carregar fica na página; erro de uma ação aparece no aviso fixo.
   const [error, setError] = useState('')
-  const [deletingId, setDeletingId] = useState<number | null>(null)
-  const [confirmEnrollmentId, setConfirmEnrollmentId] = useState<number | null>(null)
+  const [actionError, setActionError] = useState('')
+  const clearActionError = useCallback(() => setActionError(''), [])
+  const [deletingTraining, setDeletingTraining] = useState<Training | null>(null)
+  const [confirmEnrollment, setConfirmEnrollment] = useState<Enrollment | null>(null)
   const [deletingEnrollmentId, setDeletingEnrollmentId] = useState<number | null>(null)
-  const [confirmDeleteEvent, setConfirmDeleteEvent] = useState<number | null>(null)
+  const [confirmDeleteEvent, setConfirmDeleteEvent] = useState<Event | null>(null)
+  const [confirmRemoveReg, setConfirmRemoveReg] = useState<{ reg: EventRegistration; event: Event } | null>(null)
+  const [busy, setBusy] = useState(false)
   const [bracketOpenId, setBracketOpenId] = useState<number | null>(null)
   const [attendanceTrainingId, setAttendanceTrainingId] = useState<number | null>(null)
   const [viewAthlete, setViewAthlete] = useState<{ id: number; name: string } | null>(null)
@@ -50,6 +63,8 @@ function ProfessorDashboard() {
   // Aba Treinos abre com os treinos do professor logado
   const [professorFilter, setProfessorFilter] = useState(userId != null ? String(userId) : '')
   const navigate = useNavigate()
+
+  useEffect(() => prefetchPages(['createTraining', 'editTraining', 'createEvent', 'editEvent', 'eventDetail', 'agenda', 'profile']), [])
 
   useEffect(() => {
     getTrainings()
@@ -75,6 +90,14 @@ function ProfessorDashboard() {
       .finally(() => setLoadingPerformance(false))
   }, [])
 
+  function setTab(next: Tab) {
+    setActionError('')
+    setSearchParams(next === 'treinos' ? {} : { tab: next }, { replace: true })
+  }
+
+  const describeError = (err: unknown, fallback: string) =>
+    err instanceof Error && err.message ? err.message : fallback
+
   function handleLogout() {
     logout()
     signOut()
@@ -82,45 +105,69 @@ function ProfessorDashboard() {
   }
 
   async function handleDelete() {
-    if (deletingId === null) return
+    if (!deletingTraining) return
+    const id = deletingTraining.id
+    setBusy(true)
     try {
-      await deleteTraining(deletingId)
-      setTrainings(prev => prev.filter(t => t.id !== deletingId))
-      setEnrollments(prev => prev.filter(e => e.training.id !== deletingId))
-    } catch {
-      setError('Não foi possível excluir o treino')
+      await deleteTraining(id)
+      setTrainings(prev => prev.filter(t => t.id !== id))
+      setEnrollments(prev => prev.filter(e => e.training.id !== id))
+    } catch (err) {
+      setActionError(describeError(err, 'Não foi possível excluir o treino'))
     } finally {
-      setDeletingId(null)
+      setBusy(false)
+      setDeletingTraining(null)
     }
   }
 
   async function handleRemoveEnrollment() {
-    if (confirmEnrollmentId === null) return
-    setDeletingEnrollmentId(confirmEnrollmentId)
-    setConfirmEnrollmentId(null)
+    if (!confirmEnrollment) return
+    const id = confirmEnrollment.id
+    setDeletingEnrollmentId(id)
+    setConfirmEnrollment(null)
     try {
-      await removeEnrollment(confirmEnrollmentId)
-      setEnrollments(prev => prev.filter(e => e.id !== confirmEnrollmentId))
-    } catch {
-      setError('Não foi possível remover a matrícula')
+      await removeEnrollment(id)
+      setEnrollments(prev => prev.filter(e => e.id !== id))
+    } catch (err) {
+      setActionError(describeError(err, 'Não foi possível remover a matrícula'))
     } finally {
       setDeletingEnrollmentId(null)
     }
   }
 
   async function handleDeleteEvent() {
-    if (confirmDeleteEvent === null) return
+    if (!confirmDeleteEvent) return
+    const id = confirmDeleteEvent.id
+    setBusy(true)
     try {
-      await deleteEvent(confirmDeleteEvent)
-      setEvents(prev => prev.filter(e => e.id !== confirmDeleteEvent))
-    } catch {
-      setError('Não foi possível excluir o evento')
+      await deleteEvent(id)
+      setEvents(prev => prev.filter(e => e.id !== id))
+    } catch (err) {
+      setActionError(describeError(err, 'Não foi possível excluir o evento'))
     } finally {
+      setBusy(false)
       setConfirmDeleteEvent(null)
     }
   }
 
+  async function handleRemoveRegistration() {
+    if (!confirmRemoveReg) return
+    const id = confirmRemoveReg.reg.id
+    setBusy(true)
+    try {
+      await removeEventRegistration(id)
+      setEventRegs(prev => prev.filter(x => x.id !== id))
+    } catch (err) {
+      setActionError(describeError(err, 'Não foi possível remover o participante'))
+    } finally {
+      setBusy(false)
+      setConfirmRemoveReg(null)
+    }
+  }
+
+  // Só matrículas ativas: as canceladas ficam no banco para o histórico.
   const enrollmentsByTraining = enrollments.reduce<Record<number, Enrollment[]>>((acc, e) => {
+    if (!e.active) return acc
     const id = e.training.id
     if (!acc[id]) acc[id] = []
     acc[id].push(e)
@@ -195,6 +242,7 @@ function ProfessorDashboard() {
 
       <main className="professor-content">
         {error && <p className="empty-state error">{error}</p>}
+        <ErrorBanner message={actionError} onClose={clearActionError} />
 
         {tab === 'treinos' && (
           <>
@@ -235,7 +283,7 @@ function ProfessorDashboard() {
                     </button>
                     <button
                       className="row-btn row-btn--delete"
-                      onClick={() => setDeletingId(t.id)}
+                      onClick={() => setDeletingTraining(t)}
                     >
                       Excluir
                     </button>
@@ -248,13 +296,13 @@ function ProfessorDashboard() {
 
         {tab === 'alunos' && (
           <>
-            <h2 className="section-title">Alunos por Modalidade</h2>
+            <h2 className="section-title">Meus alunos por treino</h2>
             {(loadingTrainings || loadingEnrollments) && <p className="empty-state">Carregando...</p>}
-            {!loadingTrainings && trainings.length === 0 && (
-              <p className="empty-state">Nenhum treino cadastrado ainda.</p>
+            {!loadingTrainings && myTrainings.length === 0 && (
+              <p className="empty-state">Você ainda não é responsável por nenhum treino.</p>
             )}
             <div className="modality-list">
-              {trainings.map(t => {
+              {myTrainings.map(t => {
                 const students = enrollmentsByTraining[t.id] ?? []
                 return (
                   <div key={t.id} className="modality-card">
@@ -294,7 +342,7 @@ function ProfessorDashboard() {
                             <button
                               className="student-item__remove"
                               disabled={deletingEnrollmentId === e.id}
-                              onClick={() => setConfirmEnrollmentId(e.id)}
+                              onClick={() => setConfirmEnrollment(e)}
                               title="Remover aluno"
                             >
                               {deletingEnrollmentId === e.id ? '...' : '✕'}
@@ -360,7 +408,7 @@ function ProfessorDashboard() {
                       </div>
                       <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
                         {event.tournamentBracket && (
-                          <span className="training-row__level">Bracket: {event.tournamentBracket.type}</span>
+                          <span className="training-row__level">Chave: {bracketLabel(event.tournamentBracket.type)}</span>
                         )}
                         <span className="modality-card__count">{participants.length} inscritos</span>
                       </div>
@@ -377,7 +425,7 @@ function ProfessorDashboard() {
                           {bracketOpenId === event.id ? 'Ocultar Chave' : 'Mostrar Chave'}
                         </button>
                       )}
-                      <button className="row-btn row-btn--delete" onClick={() => setConfirmDeleteEvent(event.id)}>Excluir</button>
+                      <button className="row-btn row-btn--delete" onClick={() => setConfirmDeleteEvent(event)}>Excluir</button>
                     </div>
 
                     {event.tournamentBracket && bracketOpenId === event.id && (
@@ -403,10 +451,7 @@ function ProfessorDashboard() {
                             </div>
                             <button
                               className="student-item__remove"
-                              onClick={async () => {
-                                await removeEventRegistration(r.id)
-                                setEventRegs(prev => prev.filter(x => x.id !== r.id))
-                              }}
+                              onClick={() => setConfirmRemoveReg({ reg: r, event })}
                               title="Remover participante"
                             >
                               ✕
@@ -483,52 +528,43 @@ function ProfessorDashboard() {
         </div>
       )}
 
-      {deletingId !== null && (
-        <div className="confirm-overlay">
-          <div className="confirm-dialog">
-            <p className="confirm-dialog__text">Tem certeza que deseja excluir este treino? Todas as matrículas serão perdidas.</p>
-            <div className="confirm-dialog__actions">
-              <button className="confirm-btn confirm-btn--cancel" onClick={() => setDeletingId(null)}>
-                Cancelar
-              </button>
-              <button className="confirm-btn confirm-btn--danger" onClick={handleDelete}>
-                Excluir
-              </button>
-            </div>
-          </div>
-        </div>
+      {deletingTraining && (
+        <ConfirmDialog
+          message={`Excluir o treino de ${deletingTraining.modality} (${formatWeekdays(deletingTraining.weekdays)} · ${deletingTraining.hour})? Todas as matrículas serão perdidas.`}
+          confirmLabel="Excluir"
+          busy={busy}
+          onConfirm={handleDelete}
+          onCancel={() => setDeletingTraining(null)}
+        />
       )}
 
-      {confirmEnrollmentId !== null && (
-        <div className="confirm-overlay">
-          <div className="confirm-dialog">
-            <p className="confirm-dialog__text">Tem certeza que deseja remover este aluno do treino?</p>
-            <div className="confirm-dialog__actions">
-              <button className="confirm-btn confirm-btn--cancel" onClick={() => setConfirmEnrollmentId(null)}>
-                Cancelar
-              </button>
-              <button className="confirm-btn confirm-btn--danger" onClick={handleRemoveEnrollment}>
-                Remover
-              </button>
-            </div>
-          </div>
-        </div>
+      {confirmEnrollment && (
+        <ConfirmDialog
+          message={`Remover ${confirmEnrollment.user.name} do treino de ${confirmEnrollment.training.modality}?`}
+          confirmLabel="Remover"
+          onConfirm={handleRemoveEnrollment}
+          onCancel={() => setConfirmEnrollment(null)}
+        />
       )}
 
-      {confirmDeleteEvent !== null && (
-        <div className="confirm-overlay">
-          <div className="confirm-dialog">
-            <p className="confirm-dialog__text">Tem certeza que deseja excluir este evento?</p>
-            <div className="confirm-dialog__actions">
-              <button className="confirm-btn confirm-btn--cancel" onClick={() => setConfirmDeleteEvent(null)}>
-                Cancelar
-              </button>
-              <button className="confirm-btn confirm-btn--danger" onClick={handleDeleteEvent}>
-                Excluir
-              </button>
-            </div>
-          </div>
-        </div>
+      {confirmDeleteEvent && (
+        <ConfirmDialog
+          message={`Excluir o evento "${confirmDeleteEvent.title}"? As inscrições e fotos também serão apagadas.`}
+          confirmLabel="Excluir"
+          busy={busy}
+          onConfirm={handleDeleteEvent}
+          onCancel={() => setConfirmDeleteEvent(null)}
+        />
+      )}
+
+      {confirmRemoveReg && (
+        <ConfirmDialog
+          message={`Remover ${confirmRemoveReg.reg.user.name} do evento "${confirmRemoveReg.event.title}"?`}
+          confirmLabel="Remover"
+          busy={busy}
+          onConfirm={handleRemoveRegistration}
+          onCancel={() => setConfirmRemoveReg(null)}
+        />
       )}
     </div>
   )

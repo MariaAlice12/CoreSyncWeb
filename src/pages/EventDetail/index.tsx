@@ -6,6 +6,7 @@ import { registerInEvent, getEventParticipants, updateEventRegistration } from '
 import { useAuth } from '../../contexts/auth'
 import type { Event, EventPhoto, EventRegistration } from '../../types'
 import BracketVisual from '../../components/BracketVisual'
+import ConfirmDialog from '../../components/ConfirmDialog'
 
 function EventDetail() {
   const { id } = useParams<{ id: string }>()
@@ -13,6 +14,8 @@ function EventDetail() {
   const { userId, userRole } = useAuth()
   const [event, setEvent] = useState<Event | null>(null)
   const [registrations, setRegistrations] = useState<EventRegistration[]>([])
+  const [confirmCancel, setConfirmCancel] = useState(false)
+  const [confirmDeletePhoto, setConfirmDeletePhoto] = useState<EventPhoto | null>(null)
   const [loading, setLoading] = useState(true)
   const [registering, setRegistering] = useState(false)
   const [error, setError] = useState('')
@@ -79,6 +82,7 @@ function EventDetail() {
   }
 
   async function handleDeletePhoto(photo: EventPhoto) {
+    setConfirmDeletePhoto(null)
     if (!id) return
     setPhotoError('')
     try {
@@ -163,7 +167,7 @@ function EventDetail() {
                 <button
                   className="event-cancel-btn"
                   disabled={registering}
-                  onClick={handleCancelRegistration}
+                  onClick={() => setConfirmCancel(true)}
                 >
                   {registering ? 'Aguarde...' : 'Cancelar inscrição'}
                 </button>
@@ -263,13 +267,33 @@ function EventDetail() {
               <div className="photo-viewer__actions">
                 <a href={openPhoto.url} target="_blank" rel="noreferrer">Abrir original</a>
                 {canDeletePhoto(openPhoto) && (
-                  <button onClick={() => handleDeletePhoto(openPhoto)}>Excluir</button>
+                  <button onClick={() => setConfirmDeletePhoto(openPhoto)}>Excluir</button>
                 )}
                 <button onClick={() => setOpenPhoto(null)}>Fechar</button>
               </div>
             </div>
           </div>
         </div>
+      )}
+      {confirmCancel && event && (
+        <ConfirmDialog
+          message={`Cancelar sua inscrição em "${event.title}"? Você pode se inscrever de novo depois.`}
+          confirmLabel="Cancelar inscrição"
+          onConfirm={() => {
+            setConfirmCancel(false)
+            handleCancelRegistration()
+          }}
+          onCancel={() => setConfirmCancel(false)}
+        />
+      )}
+
+      {confirmDeletePhoto && (
+        <ConfirmDialog
+          message="Excluir esta foto do evento? Ela some para todos os participantes."
+          confirmLabel="Excluir"
+          onConfirm={() => handleDeletePhoto(confirmDeletePhoto)}
+          onCancel={() => setConfirmDeletePhoto(null)}
+        />
       )}
     </div>
   )

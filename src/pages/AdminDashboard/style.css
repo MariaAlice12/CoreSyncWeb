@@ -25,6 +25,9 @@
 .admin-header__actions {
   display: flex;
   gap: 8px;
+  /* Largura fixa: o botão "+" muda (ou some) conforme a aba e empurrava as abas. */
+  width: 130px;
+  justify-content: flex-end;
 }
 
 .admin-header__create {

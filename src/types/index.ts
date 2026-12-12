@@ -58,7 +58,8 @@ export interface EventPayload {
   date: string
   location?: string
   organizerIds?: number[]
-  bracketType?: 'single' | 'double' | 'round-robin'
+  /** Na edição, null tira a chave do evento */
+  bracketType?: BracketType | null
   teamCount?: number
 }
 
@@ -97,10 +98,12 @@ export interface Enrollment {
   selfLevel?: TrainingLevel | null
 }
 
+export type BracketType = 'single' | 'double' | 'round-robin'
+
 export interface TournamentBracket {
   id: string
   name: string
-  type: 'single' | 'double' | 'round-robin'
+  type: BracketType
   teamCount: number
 }
 

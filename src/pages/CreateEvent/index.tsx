@@ -8,14 +8,10 @@ import OrganizerPicker from '../../components/OrganizerPicker'
 import useForm from '../../hooks/useForm'
 import { createEvent } from '../../services/event.service'
 import type { EventPayload } from '../../types'
+import { BRACKET_OPTIONS } from '../../utils/events'
 
 const INITIAL = { title: '', description: '', image: '', date: '', location: '', bracketType: '', teamCount: '' }
 
-const BRACKET_OPTIONS = [
-  { value: 'single', label: 'Eliminação simples' },
-  { value: 'double', label: 'Eliminação dupla' },
-  { value: 'round-robin', label: 'Todos contra todos' },
-]
 
 function CreateEvent() {
   const [loading, setLoading] = useState(false)

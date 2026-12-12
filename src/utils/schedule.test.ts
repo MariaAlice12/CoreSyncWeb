@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { formatPace, formatSeconds, formatSessionDate, nextSessions, parseISODate, toISODate, weekdayIndex } from './schedule'
+import { formatPace, formatSeconds, formatSessionDate, nextSessions, parseISODate, toISODate, vacancyRangeError, weekdayIndex } from './schedule'
 
 describe('weekdayIndex', () => {
   it('aceita nome completo, sem acento e com maiúsculas', () => {
@@ -65,5 +65,15 @@ describe('formatPace', () => {
     expect(formatPace(null)).toBe('—')
     expect(formatPace(0)).toBe('—')
     expect(formatPace(Infinity)).toBe('—')
+  })
+})
+
+describe('vacancyRangeError', () => {
+  it('acusa mínimo maior que o máximo', () => {
+    expect(vacancyRangeError('10', '5')).toMatch(/mínimo de alunos \(10\)/)
+  })
+  it('aceita faixa válida ou campos em branco', () => {
+    expect(vacancyRangeError('2', '12')).toBeNull()
+    expect(vacancyRangeError('', '12')).toBeNull()
   })
 })

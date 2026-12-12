@@ -14,5 +14,7 @@ export default defineConfig({
     environment: 'jsdom',
     setupFiles: ['./src/test/setup.ts'],
     css: false,
+    // Fuso do Brasil nos testes: pega erros de data que em UTC passariam.
+    env: { TZ: 'America/Sao_Paulo' },
   },
 })

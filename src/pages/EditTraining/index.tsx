@@ -8,6 +8,7 @@ import ModalityInput from '../../components/ModalityInput'
 import { getTrainingById, updateTraining } from '../../services/training.service'
 import { getUsers } from '../../services/user.service'
 import { useAuth } from '../../contexts/auth'
+import { vacancyRangeError } from '../../utils/schedule'
 import { type TrainingPayload, type User } from '../../types'
 
 
@@ -76,6 +77,11 @@ function EditTraining() {
     e.preventDefault()
     if (weekdays.length === 0) {
       setError('Selecione ao menos um dia da semana')
+      return
+    }
+    const rangeError = vacancyRangeError(minStudents, maxStudents)
+    if (rangeError) {
+      setError(rangeError)
       return
     }
     setLoading(true)

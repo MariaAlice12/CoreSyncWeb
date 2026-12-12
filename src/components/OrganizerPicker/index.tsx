@@ -24,7 +24,7 @@ function OrganizerPicker({ value, onChange }: OrganizerPickerProps) {
   if (staff.length === 0) return null
 
   return (
-    <div className="days-selector">
+    <div className="organizer-picker">
       {staff.map(u => (
         <button
           key={u.id}

@@ -12,8 +12,10 @@ import AthletePerformanceView from '../../components/AthletePerformanceView'
 import { getMyAttendances } from '../../services/attendance.service'
 import AttendanceSessions from '../../components/AttendanceSessions'
 import SelfLevelDialog from '../../components/SelfLevelDialog'
+import ConfirmDialog from '../../components/ConfirmDialog'
 import { LEVEL_LABELS, type Attendance, type Training, type Enrollment, type Event, type EventRegistration, type TrainingLevel } from '../../types'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { prefetchPages } from '../../utils/prefetch'
 import { useNotifications } from '../../contexts/notifications'
 
 type Tab = 'matricula' | 'meus-treinos' | 'cancelados' | 'eventos' | 'strava'
@@ -91,6 +93,7 @@ function StudentDashboard() {
   useEffect(() => {
     if (latest?.type === 'performance_recorded') setPerformanceVersion(v => v + 1)
   }, [latest])
+  const [confirmEventCancel, setConfirmEventCancel] = useState<{ regId: number; event: Event } | null>(null)
   const [enrollingId, setEnrollingId] = useState<number | null>(null)
   // Erro da última matrícula/rematrícula, exibido no card correspondente
   const [actionError, setActionError] = useState<{ key: string; message: string } | null>(null)
@@ -106,6 +109,8 @@ function StudentDashboard() {
   >(null)
   const { signOut, userId } = useAuth()
   const navigate = useNavigate()
+
+  useEffect(() => prefetchPages(['eventDetail', 'agenda', 'profile']), [])
 
   useEffect(() => {
     getTrainings()
@@ -474,7 +479,7 @@ function StudentDashboard() {
                           <button
                             className="unenroll-btn"
                             disabled={registeringEventId === myReg.id}
-                            onClick={() => handleEventCancel(myReg.id, event.id)}
+                            onClick={() => setConfirmEventCancel({ regId: myReg.id, event })}
                           >
                             {registeringEventId === myReg.id ? 'Aguarde...' : 'Cancelar inscrição'}
                           </button>
@@ -532,6 +537,19 @@ function StudentDashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {confirmEventCancel && (
+        <ConfirmDialog
+          message={`Cancelar sua inscrição em "${confirmEventCancel.event.title}"? Você pode se inscrever de novo depois.`}
+          confirmLabel="Cancelar inscrição"
+          onConfirm={() => {
+            const { regId, event } = confirmEventCancel
+            setConfirmEventCancel(null)
+            handleEventCancel(regId, event.id)
+          }}
+          onCancel={() => setConfirmEventCancel(null)}
+        />
       )}
     </div>
   )

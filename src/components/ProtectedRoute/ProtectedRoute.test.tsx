@@ -23,10 +23,11 @@ describe('rotas protegidas', () => {
     expect(where()).toBe('/dashboard/professor')
   })
 
-  it('aluno não abre o painel do admin', () => {
+  it('aluno não abre o painel do admin e vê o aviso', () => {
     loginAs('aluno')
     renderApp('/dashboard/admin')
     expect(where()).toBe('/dashboard/atleta')
+    expect(screen.getByRole('alert')).toHaveTextContent(/não tem acesso/i)
   })
 
   it('aluno não abre criar treino; professor e admin abrem', () => {

@@ -64,3 +64,11 @@ export function formatPace(secondsPerKm: number | null | undefined): string {
   const sec = total % 60
   return `${min}:${String(sec).padStart(2, '0')} /km`
 }
+
+/** Mensagem de erro se o mínimo de alunos passar do máximo; null se estiver ok. */
+export function vacancyRangeError(min: string | number, max: string | number): string | null {
+  const lo = Number(min)
+  const hi = Number(max)
+  if (String(min) === '' || String(max) === '' || Number.isNaN(lo) || Number.isNaN(hi)) return null
+  return lo > hi ? `O mínimo de alunos (${lo}) não pode ser maior que o máximo (${hi})` : null
+}

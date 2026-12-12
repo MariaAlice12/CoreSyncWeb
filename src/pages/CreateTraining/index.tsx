@@ -9,6 +9,7 @@ import useForm from '../../hooks/useForm'
 import { createTraining } from '../../services/training.service'
 import { getUsers } from '../../services/user.service'
 import { useAuth } from '../../contexts/auth'
+import { vacancyRangeError } from '../../utils/schedule'
 import { type TrainingPayload, type User } from '../../types'
 
 
@@ -63,6 +64,11 @@ function CreateTraining() {
     }
     if (userRole === 'admin' && !values.professorId) {
       setError('Selecione o professor responsável')
+      return
+    }
+    const rangeError = vacancyRangeError(values.minStudents, values.maxStudents)
+    if (rangeError) {
+      setError(rangeError)
       return
     }
     setLoading(true)

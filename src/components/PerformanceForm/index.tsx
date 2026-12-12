@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { deletePerformance, savePerformance } from '../../services/performance.service'
 import type { PerformanceRecord } from '../../types'
+import ConfirmDialog from '../ConfirmDialog'
 import './style.css'
 
 interface MetricRow {
@@ -29,6 +30,7 @@ function PerformanceForm({ attendanceId, athleteName, initial, onSaved, onDelete
   )
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
+  const [confirmingDelete, setConfirmingDelete] = useState(false)
 
   function updateMetric(index: number, field: keyof MetricRow, value: string) {
     setMetrics(prev => prev.map((m, i) => (i === index ? { ...m, [field]: value } : m)))
@@ -67,7 +69,8 @@ function PerformanceForm({ attendanceId, athleteName, initial, onSaved, onDelete
   }
 
   async function handleDelete() {
-    if (!initial || !window.confirm(`Remover o desempenho registrado de ${athleteName}?`)) return
+    if (!initial) return
+    setConfirmingDelete(false)
     setBusy(true)
     setError('')
     try {
@@ -162,7 +165,7 @@ function PerformanceForm({ attendanceId, athleteName, initial, onSaved, onDelete
 
       <div className="perf-form__actions">
         {initial && (
-          <button type="button" className="perf-form__delete" disabled={busy} onClick={handleDelete}>
+          <button type="button" className="perf-form__delete" disabled={busy} onClick={() => setConfirmingDelete(true)}>
             Remover
           </button>
         )}
@@ -173,6 +176,15 @@ function PerformanceForm({ attendanceId, athleteName, initial, onSaved, onDelete
           {busy ? 'Salvando...' : 'Salvar'}
         </button>
       </div>
+
+      {confirmingDelete && (
+        <ConfirmDialog
+          message={`Remover o desempenho registrado de ${athleteName}?`}
+          confirmLabel="Remover"
+          onConfirm={handleDelete}
+          onCancel={() => setConfirmingDelete(false)}
+        />
+      )}
     </form>
   )
 }

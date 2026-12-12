@@ -23,3 +23,9 @@ body {
   font-size: 14px;
   color: #64748b;
 }
+
+/* Reserva o espaço da barra de rolagem: sem isso o cabeçalho pulava ~15 px
+   ao trocar entre abas curtas (sem barra) e longas (com barra). */
+html {
+  scrollbar-gutter: stable;
+}

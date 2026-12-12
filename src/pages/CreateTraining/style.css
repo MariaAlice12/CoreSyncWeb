@@ -88,12 +88,27 @@
   transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
+/* Organizadores: nomes inteiros, quebrando linha em vez de sair do cartão. */
+.organizer-picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.organizer-picker .day-btn {
+  flex: 0 0 auto;
+  padding: 8px 14px;
+  white-space: nowrap;
+}
+
 .day-btn:hover {
   border-color: var(--color-primary);
   color: var(--color-primary);
 }
 
-.day-btn--active {
+/* :hover junto: senão o hover (mais específico) pinta o texto da cor do fundo. */
+.day-btn--active,
+.day-btn--active:hover {
   background: var(--color-primary);
   border-color: var(--color-primary);
   color: white;

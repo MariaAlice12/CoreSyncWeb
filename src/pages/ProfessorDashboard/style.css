@@ -27,6 +27,10 @@
 .professor-header__actions {
   display: flex;
   gap: 8px;
+  /* Largura fixa: o botão "+ Criar" aparece só em algumas abas, e sem isso
+     as abas pulavam de lugar ao trocar. */
+  width: 150px;
+  justify-content: flex-end;
 }
 
 .professor-header__create {
@@ -288,7 +292,7 @@
 
 .event-bracket-inline {
   border-top: 1px solid #f0f0f0;
-  padding-top: 16px;
+  padding: 16px 20px;
   margin-top: 8px;
   overflow-x: auto;
 }

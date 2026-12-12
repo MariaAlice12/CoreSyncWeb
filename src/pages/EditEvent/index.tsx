@@ -3,8 +3,11 @@ import { useNavigate, useParams } from 'react-router-dom'
 import '../CreateTraining/style.css'
 import Input from '../../components/Input'
 import Button from '../../components/Button'
+import Select from '../../components/Select'
 import OrganizerPicker from '../../components/OrganizerPicker'
 import { getEventById, updateEvent } from '../../services/event.service'
+import { BRACKET_OPTIONS, toDateTimeLocal } from '../../utils/events'
+import type { BracketType } from '../../types'
 
 function EditEvent() {
   const { id } = useParams<{ id: string }>()
@@ -18,6 +21,9 @@ function EditEvent() {
   const [date, setDate] = useState('')
   const [location, setLocation] = useState('')
   const [organizerIds, setOrganizerIds] = useState<number[]>([])
+  const [bracketType, setBracketType] = useState<BracketType | ''>('')
+  const [hadBracket, setHadBracket] = useState(false)
+  const [teamCount, setTeamCount] = useState('')
 
   useEffect(() => {
     if (!id) return
@@ -26,9 +32,12 @@ function EditEvent() {
         setTitle(event.title)
         setDescription(event.description)
         setImage(event.image ?? '')
-        setDate(event.date ? event.date.slice(0, 16) : '')
+        setDate(toDateTimeLocal(event.date))
         setLocation(event.location ?? '')
         setOrganizerIds((event.organizers ?? []).map(o => o.id))
+        setBracketType(event.tournamentBracket?.type ?? '')
+        setHadBracket(Boolean(event.tournamentBracket))
+        setTeamCount(event.tournamentBracket ? String(event.tournamentBracket.teamCount) : '')
       })
       .catch(() => setError('Não foi possível carregar o evento'))
       .finally(() => setFetching(false))
@@ -47,6 +56,12 @@ function EditEvent() {
         date: date || undefined,
         location,
         organizerIds,
+        // Sem chave: só manda null se o evento tinha uma, para removê-la.
+        ...(bracketType
+          ? { bracketType, teamCount: teamCount ? Number(teamCount) : undefined }
+          : hadBracket
+            ? { bracketType: null }
+            : {}),
       })
       navigate(-1)
     } catch (err) {
@@ -115,6 +130,26 @@ function EditEvent() {
         <div className="form-section">
           <h2>Organizadores</h2>
           <OrganizerPicker value={organizerIds} onChange={setOrganizerIds} />
+        </div>
+
+        <div className="form-section">
+          <h2>Chaveamento</h2>
+          <Select
+            name="bracketType"
+            options={[{ value: '', label: 'Sem chaveamento' }, ...BRACKET_OPTIONS]}
+            value={bracketType}
+            onChange={e => setBracketType(e.target.value as BracketType | '')}
+          />
+          {bracketType && (
+            <Input
+              name="teamCount"
+              type="number"
+              min={2}
+              placeholder="Número de equipes"
+              value={teamCount}
+              onChange={e => setTeamCount(e.target.value)}
+            />
+          )}
         </div>
 
         {error && <p className="form-error">{error}</p>}
