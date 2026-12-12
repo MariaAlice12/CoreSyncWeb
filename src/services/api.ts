@@ -1,4 +1,4 @@
-import { getToken } from '../utils/token'
+import { expireSession, getToken } from '../utils/token'
 
 export const BASE_URL = import.meta.env.VITE_API_URL ?? ''
 
@@ -14,6 +14,13 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       ...((options?.headers as Record<string, string>) ?? {}),
     },
   })
+
+  // Token recusado (vencido ou inválido): encerra a sessão e o app volta ao
+  // login. O login em si (/auth/...) responde 401 para senha errada, e isso
+  // continua sendo só um erro do formulário.
+  if (response.status === 401 && token && !path.startsWith('/auth/')) {
+    expireSession()
+  }
 
   if (!response.ok) {
     const body = await response.json().catch(() => null)

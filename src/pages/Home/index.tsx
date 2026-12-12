@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import './style.css'
 import Input from '../../components/Input'
 import Select from '../../components/Select'
@@ -7,6 +7,8 @@ import Button from '../../components/Button'
 import useForm from '../../hooks/useForm'
 import { login, register } from '../../services/auth.service'
 import { useAuth } from '../../contexts/auth'
+import { dashboardPath } from '../../utils/roles'
+import { clearSessionExpired, wasSessionExpired, SESSION_EXPIRED_EVENT } from '../../utils/token'
 import { SHIFT_LABELS, type RegisterPayload, type Shift } from '../../types'
 
 const ROLE_OPTIONS = [
@@ -33,13 +35,39 @@ function parseError(err: unknown): string {
 }
 
 function Home() {
-  const [isLogin, setIsLogin] = useState(false)
+  const location = useLocation()
+  // Veio de uma sessão expirada: abre direto no login com o aviso. Veio de uma
+  // página protegida sem estar logado: abre no login.
+  const [expired, setExpired] = useState(wasSessionExpired)
+  const [isLogin, setIsLogin] = useState(
+    () => expired || (location.state as { login?: boolean } | null)?.login === true,
+  )
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
-  const { signIn } = useAuth()
+  const { signIn, isAuthenticated, userRole } = useAuth()
   const registerForm = useForm(REGISTER_INITIAL)
   const loginForm = useForm(LOGIN_INITIAL)
+
+  // O aviso aparece uma vez só.
+  useEffect(() => {
+    if (expired) clearSessionExpired()
+  }, [expired])
+
+  // A sessão pode expirar com esta tela já aberta (resposta 401 que chega
+  // depois do redirecionamento).
+  useEffect(() => {
+    function onExpired() {
+      setExpired(true)
+      setIsLogin(true)
+    }
+    window.addEventListener(SESSION_EXPIRED_EVENT, onExpired)
+    return () => window.removeEventListener(SESSION_EXPIRED_EVENT, onExpired)
+  }, [])
+
+  // Já logado: vai direto para o próprio painel.
+  const home = dashboardPath(userRole)
+  if (isAuthenticated && home) return <Navigate to={home} replace />
 
   async function handleRegister(e: React.FormEvent) {
     e.preventDefault()
@@ -119,6 +147,7 @@ function Home() {
       ) : (
         <form className="auth-card" onSubmit={handleLogin}>
           <h1>Bem-vindo(a) de volta</h1>
+          {expired && !error && <p className="form-info">Sua sessão expirou. Entre novamente para continuar.</p>}
           <Input name="email" type="email" placeholder="Email" value={loginForm.values.email} onChange={loginForm.handleChange} />
           <Input name="password" type="password" placeholder="Senha" value={loginForm.values.password} onChange={loginForm.handleChange} />
           {error && <p className="form-error">{error}</p>}

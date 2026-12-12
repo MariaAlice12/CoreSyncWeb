@@ -27,16 +27,24 @@ createRoot(document.getElementById('root')!).render(
             <Route path="/" element={<Home />} />
             <Route element={<ProtectedRoute />}>
               <Route path="/dashboard" element={<DashboardRedirect />} />
+              <Route path="/evento/:id" element={<EventDetail />} />
+              <Route path="/perfil" element={<ProfilePage />} />
+              <Route path="/agenda" element={<Agenda />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={['aluno']} />}>
               <Route path="/dashboard/atleta" element={<StudentDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={['professor']} />}>
               <Route path="/dashboard/professor" element={<ProfessorDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={['admin']} />}>
               <Route path="/dashboard/admin" element={<AdminDashboard />} />
+            </Route>
+            <Route element={<ProtectedRoute roles={['professor', 'admin']} />}>
               <Route path="/criar-treino" element={<CreateTraining />} />
               <Route path="/editar-treino/:id" element={<EditTraining />} />
               <Route path="/criar-evento" element={<CreateEvent />} />
               <Route path="/editar-evento/:id" element={<EditEvent />} />
-              <Route path="/evento/:id" element={<EventDetail />} />
-              <Route path="/perfil" element={<ProfilePage />} />
-              <Route path="/agenda" element={<Agenda />} />
             </Route>
           </Routes>
         </NotificationProvider>

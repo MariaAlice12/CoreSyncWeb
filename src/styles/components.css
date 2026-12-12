@@ -275,3 +275,15 @@
     flex: 1 1 100%;
   }
 }
+
+/* Form info message (ex.: sessão expirada) */
+
+.form-info {
+  font-size: 13px;
+  color: #475569;
+  background: #f1f5f9;
+  border-radius: var(--radius-input);
+  padding: 8px 12px;
+  text-align: center;
+  margin: 0;
+}
