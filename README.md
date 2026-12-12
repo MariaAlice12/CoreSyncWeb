@@ -18,7 +18,9 @@ Sistema web para gerenciamento de treinos, eventos esportivos e chaveamentos de 
 - [Tech Stack](#tech-stack)
 - [Estrutura de Pastas](#estrutura-de-pastas)
 - [Instalação e Execução](#instalação-e-execução)
+- [Testes](#testes)
 - [Variáveis de Ambiente](#variáveis-de-ambiente)
+- [Publicação (Vercel + API no PC)](#publicação-vercel--api-no-pc)
 - [Rotas da Aplicação](#rotas-da-aplicação)
 - [Screenshots](#screenshots)
 - [Backend](#backend)
@@ -34,23 +36,38 @@ O **CoreSync** é uma plataforma web voltada para academias e associações espo
 
 ## Funcionalidades
 
-### Aluno
-- Login e cadastro na plataforma
-- Visualizar treinos disponíveis e se inscrever/desinscrever
-- Visualizar eventos e confirmar presença
-- Conectar conta do Strava e sincronizar atividades físicas
-- Editar perfil pessoal
+### Atleta (aluno)
+- Cadastro na plataforma (o cadastro público é só de atletas) e login
+- Ver treinos disponíveis, se matricular, cancelar e rematricular
+- Autoavaliação de nível (iniciante, intermediário, avançado) ao se matricular, editável em "Meus treinos"
+- Confirmar presença nas sessões de treino
+- Ver eventos, se inscrever e ver fotos e chaveamentos
+- **Meu Desempenho**: presenças por semana, atividades do Strava, avaliações do professor por sessão e compartilhamento do resultado em card
+- Conectar a conta do Strava e sincronizar atividades
+- Agenda (calendário) com treinos e eventos
+- Notificações em tempo real (ex.: professor registrou desempenho)
+- Editar perfil
 
 ### Professor
 - Criar, editar e desativar treinos (modalidade, horário, local, vagas, dias da semana)
-- Criar e editar eventos esportivos
-- Visualizar inscrições em treinos e eventos
+- Criar e editar eventos esportivos, com fotos
+- Ver matrículas, alunos e presenças por sessão
+- **Registrar desempenho** de cada aluno presente: nota de 1 a 5, métricas livres e observações, ao lado da atividade do Strava do dia
+- Painel de desempenho das turmas: ocupação, evasão, treinos abaixo do mínimo e média das avaliações
+- Resumo de níveis da turma (autoavaliação dos alunos)
+- Agenda e notificações
 
 ### Admin
 - Painel administrativo com visão geral da plataforma
-- Gerenciar usuários
-- Criar e gerenciar chaveamentos de torneio (simples, duplo, round-robin)
-- Associar chaveamentos a eventos
+- Cadastrar professores (o cadastro público não cria professores), editar e remover usuários
+- Gerenciar todos os treinos e eventos, com filtro por professor
+- Insights: segmentação de alunos por nível, curso, turno e campus
+- Criar e gerenciar chaveamentos de torneio (eliminação simples, dupla e todos contra todos) e associá-los a eventos
+
+### Acesso e sessão
+- Cada painel e as telas de criar/editar só abrem para o perfil certo; quem não tem o perfil volta para o próprio painel
+- Sessão expirada (token vencido ou recusado pela API) leva de volta ao login com aviso
+- Página 404 para endereços inexistentes
 
 ---
 
@@ -61,9 +78,14 @@ O **CoreSync** é uma plataforma web voltada para academias e associações espo
 | Framework UI | React 19 |
 | Linguagem | TypeScript 5 |
 | Build tool | Vite 7 |
-| Roteamento | React Router DOM v7 |
+| Roteamento | React Router 7 |
 | HTTP | Fetch API nativa + JWT Bearer |
+| Tempo real | Socket.IO (cliente) |
+| Gráficos | Recharts |
+| Calendário | FullCalendar |
 | Estilização | CSS puro com custom properties |
+| Testes | Vitest + Testing Library (jsdom) |
+| CI | GitHub Actions (lint, testes e build) |
 | Integração externa | Strava API |
 
 ---
@@ -72,42 +94,29 @@ O **CoreSync** é uma plataforma web voltada para academias e associações espo
 
 ```
 src/
-├── components/         # Componentes reutilizáveis
-│   ├── BracketVisual/  # Visualização do chaveamento
-│   ├── Button/
-│   ├── Input/
-│   ├── ProtectedRoute/ # Guarda de rotas autenticadas
-│   └── Select/
-├── contexts/
-│   └── AuthContext.tsx # Estado global de autenticação
+├── components/            # Componentes reutilizáveis
+│   ├── AthletePerformanceView/  # Indicadores, gráficos e sessões do atleta
+│   ├── BracketVisual/     # Visualização do chaveamento
+│   ├── NewProfessorDialog/  # Cadastro de professor pelo admin
+│   ├── PerformanceForm/   # Registro de desempenho pelo professor
+│   ├── ProtectedRoute/    # Guarda de rotas (login e perfil)
+│   ├── SelfLevelDialog/   # Autoavaliação de nível
+│   ├── ShareResult/       # Card de resultado para compartilhar
+│   ├── TrainingAttendance/  # Presenças e desempenho por sessão
+│   └── ...                # Button, Input, Select, NotificationBell, etc.
+├── contexts/              # Autenticação e notificações (Socket.IO)
 ├── hooks/
-│   └── useForm.ts      # Hook genérico para formulários
-├── pages/              # Telas organizadas por funcionalidade
-│   ├── Home/           # Login e cadastro
-│   ├── StudentDashboard/
-│   ├── ProfessorDashboard/
-│   ├── AdminDashboard/
-│   ├── CreateTraining/
-│   ├── EditTraining/
-│   ├── CreateEvent/
-│   ├── EditEvent/
-│   ├── EventDetail/
-│   └── ProfilePage/
-├── services/           # Camada de comunicação com a API
-│   ├── api.ts          # Cliente HTTP base
-│   ├── auth.service.ts
-│   ├── event.service.ts
-│   ├── eventRegistration.service.ts
-│   ├── strava.service.ts
-│   ├── tournamentBracket.service.ts
-│   ├── training.service.ts
-│   └── user.service.ts
-├── styles/             # Variáveis CSS e estilos globais de componentes
+│   └── useForm.ts         # Hook genérico para formulários
+├── pages/                 # Telas (Home, dashboards, treinos, eventos, Agenda, Perfil, NotFound)
+├── services/              # Comunicação com a API (api.ts é o cliente HTTP base)
+├── styles/                # Variáveis CSS e estilos globais de componentes
+├── test/                  # Setup e utilitários dos testes
 ├── types/
-│   └── index.ts        # Interfaces TypeScript do domínio
-└── utils/
-    └── token.ts        # Helpers para JWT no localStorage
+│   └── index.ts           # Interfaces TypeScript do domínio
+└── utils/                 # Sessão/JWT, perfis, datas, gráficos e desempenho
 ```
+
+Os testes ficam ao lado do código, em arquivos `*.test.ts(x)`.
 
 ---
 
@@ -115,14 +124,15 @@ src/
 
 ### Pré-requisitos
 
-- Node.js >= 18
-- npm >= 9
+- Node.js >= 20.19 (exigido pelo Vite 7)
+- npm >= 10
+- A API do [CoreSync](https://github.com/MariaAlice12/CoreSync) rodando (localmente na porta 8080, ou via Docker)
 
 ### Passos
 
 ```bash
 # 1. Clone o repositório
-git clone <url-do-repositorio>
+git clone https://github.com/MariaAlice12/CoreSyncWeb.git
 cd CoreSyncWeb
 
 # 2. Instale as dependências
@@ -144,6 +154,24 @@ npm run dev
 | `npm run build` | Compila TypeScript e gera o bundle de produção em `dist/` |
 | `npm run preview` | Serve o bundle de produção localmente |
 | `npm run lint` | Executa o ESLint |
+| `npm test` | Roda os testes uma vez (Vitest) |
+| `npm run test:watch` | Roda os testes em modo observação |
+
+---
+
+## Testes
+
+Testes com **Vitest** e **Testing Library**, em ambiente jsdom. Rodam a cada push e pull request no GitHub Actions (`.github/workflows/ci.yml`), junto com lint e build.
+
+| Área | O que é testado |
+|------|-----------------|
+| Rotas | Acesso por perfil, redirecionamentos, sessão expirada, página 404 |
+| Login e cadastro | Cadastro só de atleta, login por perfil, erro de credenciais |
+| Cliente HTTP | Token no cabeçalho, mensagens de erro da API, 401 encerrando a sessão |
+| Admin | Formulário de novo professor |
+| Utilitários | JWT/sessão, perfis, datas da agenda, ritmo e tempo, filtros de professor, métricas de desempenho |
+
+A API é simulada nos testes (mocks), então eles não precisam do backend rodando.
 
 ---
 
@@ -159,9 +187,31 @@ VITE_API_URL=http://localhost:8080
 |----------|-----------|
 | `VITE_API_URL` | URL base da API REST. Pode ser absoluta (dev) ou um caminho relativo como `/backend` (API atrás de proxy na mesma origem; o Socket.IO usa `/backend/socket.io`) |
 
-### Docker / publicação
+### Docker
 
-O `Dockerfile` gera o build com `VITE_API_URL=/backend` e serve o resultado com nginx (`nginx.conf`). O nginx faz o fallback das rotas do React Router e repassa `/backend/*`, inclusive o WebSocket, para a API. Para subir o sistema completo e publicá-lo na internet, veja a seção **"Publicar a partir do meu PC"** no README do [CoreSync](https://github.com/MariaAlice12/CoreSync).
+O `Dockerfile` gera o build com `VITE_API_URL=/backend` e serve o resultado com nginx (`nginx.conf`). O nginx faz o fallback das rotas do React Router e repassa `/backend/*`, inclusive o WebSocket, para a API. Para subir o sistema completo, veja a seção **"Publicar a partir do meu PC"** no README do [CoreSync](https://github.com/MariaAlice12/CoreSync).
+
+---
+
+## Publicação (Vercel + API no PC)
+
+Em produção o front fica no **Vercel** e a API roda no PC, com `docker compose` (banco, API, nginx e túnel):
+
+```
+Navegador → Vercel (/backend/*) → túnel Cloudflare → nginx (container web) → API → MySQL
+```
+
+- O Vercel publica a branch `main` a cada push, com `VITE_API_URL=/backend` nas variáveis do projeto.
+- O `vercel.json` repassa `/backend/*` para a URL do túnel. O túnel é um *quick tunnel* do Cloudflare: o `cloudflared` abre uma conexão de saída até a Cloudflare, então não é preciso abrir portas nem ter IP público. Em compensação, a URL muda a cada reinício do túnel.
+- Depois de subir a API, rode:
+
+```bash
+./scripts/deploy-vercel.sh
+```
+
+O script lê a URL atual nos logs do container `tunnel`, confere se ela responde em `/backend/`, grava no `vercel.json` e faz commit e push na `main`. O Vercel publica em cerca de 1 minuto. Se nenhum túnel responder, ele não publica nada.
+
+> O site só funciona com o PC ligado e o `docker compose` no ar. Pelo Vercel, as notificações em tempo real usam long-polling, porque os rewrites do Vercel não repassam WebSocket.
 
 ---
 
@@ -169,17 +219,21 @@ O `Dockerfile` gera o build com `VITE_API_URL=/backend` e serve o resultado com 
 
 | Rota | Página | Acesso |
 |------|--------|--------|
-| `/` | Home (login / cadastro) | Público |
-| `/dashboard` | Redireciona conforme o papel do usuário | Autenticado |
-| `/dashboard/atleta` | Dashboard do Aluno | Aluno |
-| `/dashboard/professor` | Dashboard do Professor | Professor |
-| `/dashboard/admin` | Dashboard Administrativo | Admin |
-| `/criar-treino` | Criar Treino | Professor |
-| `/editar-treino/:id` | Editar Treino | Professor |
-| `/criar-evento` | Criar Evento | Professor |
-| `/editar-evento/:id` | Editar Evento | Professor |
+| `/` | Home (login / cadastro de atleta) | Público (logado vai para o painel) |
+| `/dashboard` | Redireciona conforme o perfil do usuário | Autenticado |
+| `/dashboard/atleta` | Painel do Atleta | Aluno |
+| `/dashboard/professor` | Painel do Professor | Professor |
+| `/dashboard/admin` | Painel Administrativo | Admin |
+| `/criar-treino` | Criar Treino | Professor, Admin |
+| `/editar-treino/:id` | Editar Treino | Professor, Admin |
+| `/criar-evento` | Criar Evento | Professor, Admin |
+| `/editar-evento/:id` | Editar Evento | Professor, Admin |
 | `/evento/:id` | Detalhes do Evento | Autenticado |
+| `/agenda` | Agenda (calendário) | Autenticado |
 | `/perfil` | Perfil do Usuário | Autenticado |
+| qualquer outra | Página não encontrada (404) | Público |
+
+As rotas protegem as telas; quem garante o acesso aos dados é a API, que valida o perfil em cada endpoint.
 
 ---
 
