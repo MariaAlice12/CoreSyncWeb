@@ -58,7 +58,9 @@ export function formatSeconds(s: number) {
 /** Ritmo em segundos/km → "5:32 /km" */
 export function formatPace(secondsPerKm: number | null | undefined): string {
   if (!secondsPerKm || !isFinite(secondsPerKm)) return '—'
-  const min = Math.floor(secondsPerKm / 60)
-  const sec = Math.round(secondsPerKm % 60)
+  // Arredonda antes de separar: 359,6 s vira 6:00, não 5:60
+  const total = Math.round(secondsPerKm)
+  const min = Math.floor(total / 60)
+  const sec = total % 60
   return `${min}:${String(sec).padStart(2, '0')} /km`
 }

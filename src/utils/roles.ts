@@ -8,5 +8,5 @@ const DASHBOARDS: Record<Role, string> = {
 
 /** Painel de cada perfil; null para papel ausente ou desconhecido. */
 export function dashboardPath(role: string | null): string | null {
-  return role && role in DASHBOARDS ? DASHBOARDS[role as Role] : null
+  return role && Object.hasOwn(DASHBOARDS, role) ? DASHBOARDS[role as Role] : null
 }
