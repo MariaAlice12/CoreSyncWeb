@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Navigate, useLocation, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import './style.css'
 import Input from '../../components/Input'
 import Select from '../../components/Select'
@@ -34,9 +34,10 @@ function Home() {
   // Veio de uma sessão expirada: abre direto no login com o aviso. Veio de uma
   // página protegida sem estar logado: abre no login.
   const [expired, setExpired] = useState(wasSessionExpired)
-  const [isLogin, setIsLogin] = useState(
-    () => expired || (location.state as { login?: boolean } | null)?.login === true,
-  )
+  // state.notice: aviso vindo de outra tela (ex.: senha redefinida)
+  const routeState = location.state as { login?: boolean; notice?: string } | null
+  const [isLogin, setIsLogin] = useState(() => expired || routeState?.login === true)
+  const notice = routeState?.notice
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const navigate = useNavigate()
@@ -137,10 +138,12 @@ function Home() {
         <form className="auth-card" onSubmit={handleLogin}>
           <h1>Bem-vindo(a) de volta</h1>
           {expired && !error && <p className="form-info">Sua sessão expirou. Entre novamente para continuar.</p>}
+          {notice && !expired && !error && <p className="form-info">{notice}</p>}
           <Input name="email" type="email" placeholder="Email" value={loginForm.values.email} onChange={loginForm.handleChange} />
           <Input name="password" type="password" placeholder="Senha" value={loginForm.values.password} onChange={loginForm.handleChange} />
           {error && <p className="form-error">{error}</p>}
           <Button type="submit" disabled={loading}>{loading ? 'Aguarde...' : 'Entrar'}</Button>
+          <Link className="auth-card__link" to="/esqueci-senha">Esqueci minha senha</Link>
           <p className="switch">
             Não tem conta?
             <span onClick={switchToRegister}> Cadastre-se</span>

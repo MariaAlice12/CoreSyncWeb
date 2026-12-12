@@ -52,6 +52,17 @@ body {
   margin: -6px 0 4px;
 }
 
+.auth-card__link {
+  align-self: center;
+  font-size: 13px;
+  color: var(--color-primary);
+  text-decoration: none;
+}
+
+.auth-card__link:hover {
+  text-decoration: underline;
+}
+
 .switch {
   text-align: center;
   font-size: 14px;

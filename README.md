@@ -67,6 +67,7 @@ O **CoreSync** é uma plataforma web voltada para academias e associações espo
 ### Acesso e sessão
 - Cada painel e as telas de criar/editar só abrem para o perfil certo; quem não tem o perfil volta para o próprio painel
 - Sessão expirada (token vencido ou recusado pela API) leva de volta ao login com aviso
+- **Esqueci minha senha**: link por e-mail (válido por 1 hora) para criar uma nova senha; ao redefinir, os logins anteriores da conta deixam de valer
 - Página 404 para endereços inexistentes
 
 ---
@@ -167,6 +168,7 @@ Testes com **Vitest** e **Testing Library**, em ambiente jsdom. Rodam a cada pus
 |------|-----------------|
 | Rotas | Acesso por perfil, redirecionamentos, sessão expirada, página 404 |
 | Login e cadastro | Cadastro só de atleta, login por perfil, erro de credenciais |
+| Senha | Esqueci minha senha, validação da nova senha, link inválido ou expirado |
 | Cliente HTTP | Token no cabeçalho, mensagens de erro da API, 401 encerrando a sessão |
 | Admin | Formulário de novo professor |
 | Utilitários | JWT/sessão, perfis, datas da agenda, ritmo e tempo, filtros de professor, métricas de desempenho |
@@ -220,6 +222,8 @@ O script lê a URL atual nos logs do container `tunnel`, confere se ela responde
 | Rota | Página | Acesso |
 |------|--------|--------|
 | `/` | Home (login / cadastro de atleta) | Público (logado vai para o painel) |
+| `/esqueci-senha` | Pedir o link de redefinição de senha | Público |
+| `/redefinir-senha?token=…` | Criar nova senha (link do e-mail) | Público |
 | `/dashboard` | Redireciona conforme o perfil do usuário | Autenticado |
 | `/dashboard/atleta` | Painel do Atleta | Aluno |
 | `/dashboard/professor` | Painel do Professor | Professor |

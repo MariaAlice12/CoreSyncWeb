@@ -18,3 +18,11 @@ export const register = async (payload: RegisterPayload): Promise<AuthResponse> 
 }
 
 export const logout = (): void => clearSession()
+
+/** Pede o link de redefinição de senha (a resposta não diz se o e-mail existe). */
+export const forgotPassword = (email: string) =>
+  request<{ message: string }>('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) })
+
+/** Define a nova senha com o token recebido no e-mail. */
+export const resetPassword = (token: string, password: string) =>
+  request<{ message: string }>('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) })

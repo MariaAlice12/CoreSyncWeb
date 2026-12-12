@@ -5,6 +5,8 @@ import ProtectedRoute from '../components/ProtectedRoute'
 import DashboardRedirect from '../components/DashboardRedirect'
 import Home from '../pages/Home'
 import NotFound from '../pages/NotFound'
+import ForgotPassword from '../pages/ForgotPassword'
+import ResetPassword from '../pages/ResetPassword'
 import { setRole, setToken, setUserId } from '../utils/token'
 import { fakeJwt, inSeconds } from './jwt'
 import type { Role } from '../utils/roles'
@@ -23,6 +25,8 @@ export function renderApp(path: string) {
       <AuthProvider>
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/esqueci-senha" element={<ForgotPassword />} />
+          <Route path="/redefinir-senha" element={<ResetPassword />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<DashboardRedirect />} />
             <Route path="/perfil" element={page('perfil')} />

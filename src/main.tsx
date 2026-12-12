@@ -22,6 +22,8 @@ const EventDetail = lazy(() => import('./pages/EventDetail'))
 const ProfilePage = lazy(() => import('./pages/ProfilePage'))
 const Agenda = lazy(() => import('./pages/Agenda'))
 const NotFound = lazy(() => import('./pages/NotFound'))
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'))
+const ResetPassword = lazy(() => import('./pages/ResetPassword'))
 
 // Depois de um deploy novo, quem está com a página antiga aberta pede arquivos
 // de tela que não existem mais: recarrega para pegar a versão nova (uma vez
@@ -42,6 +44,8 @@ createRoot(document.getElementById('root')!).render(
           <Suspense fallback={<p className="page-loading">Carregando...</p>}>
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/esqueci-senha" element={<ForgotPassword />} />
+              <Route path="/redefinir-senha" element={<ResetPassword />} />
               <Route element={<ProtectedRoute />}>
                 <Route path="/dashboard" element={<DashboardRedirect />} />
                 <Route path="/evento/:id" element={<EventDetail />} />
