@@ -6,7 +6,7 @@
   "rewrites": [
     {
       "source": "/backend/(.*)",
-      "destination": "https://ref-camcorders-plymouth-carrier.trycloudflare.com/backend/$1"
+      "destination": "https://potatoes-calculated-instructor-nutritional.trycloudflare.com/backend/$1"
     },
     {
       "source": "/(.*)",
