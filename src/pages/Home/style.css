@@ -45,6 +45,13 @@ body {
   margin-bottom: 10px;
 }
 
+.auth-card__hint {
+  font-size: 13px;
+  color: #64748b;
+  text-align: center;
+  margin: -6px 0 4px;
+}
+
 .switch {
   text-align: center;
   font-size: 14px;

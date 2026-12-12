@@ -31,7 +31,8 @@ export interface RegisterPayload {
   email: string
   telephone: string
   password: string
-  userType: 'aluno' | 'professor'
+  /** Cadastro público só cria atletas; professores são criados pelo admin. */
+  userType: 'aluno'
   course?: string
   shift?: Shift
   campus?: string

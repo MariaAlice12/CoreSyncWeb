@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import './style.css'
 import NotificationBell from '../../components/NotificationBell'
 import SegmentationPanel from '../../components/SegmentationPanel'
+import NewProfessorDialog from '../../components/NewProfessorDialog'
 import { useAuth } from '../../contexts/auth'
 import { logout } from '../../services/auth.service'
 import { getUsers, deleteUser, updateUser } from '../../services/user.service'
@@ -38,6 +39,7 @@ function AdminDashboard() {
   const [confirmDeleteTraining, setConfirmDeleteTraining] = useState<number | null>(null)
   const [confirmDeleteEvent, setConfirmDeleteEvent] = useState<number | null>(null)
   const [editingUser, setEditingUser] = useState<User | null>(null)
+  const [creatingProfessor, setCreatingProfessor] = useState(false)
   const [editName, setEditName] = useState('')
   const [editTelephone, setEditTelephone] = useState('')
   const [editCourse, setEditCourse] = useState('')
@@ -201,6 +203,9 @@ function AdminDashboard() {
           ))}
         </nav>
         <div className="admin-header__actions">
+          {tab === 'professores' && (
+            <button className="admin-header__create" onClick={() => setCreatingProfessor(true)}>+ Professor</button>
+          )}
           {tab === 'treinos' && (
             <button className="admin-header__create" onClick={() => navigate('/criar-treino')}>+ Treino</button>
           )}
@@ -371,6 +376,16 @@ function AdminDashboard() {
             </div>
           </div>
         </div>
+      )}
+
+      {creatingProfessor && (
+        <NewProfessorDialog
+          onCreated={user => {
+            setUsers(prev => [...prev, user])
+            setCreatingProfessor(false)
+          }}
+          onClose={() => setCreatingProfessor(false)}
+        />
       )}
 
       {editingUser !== null && (

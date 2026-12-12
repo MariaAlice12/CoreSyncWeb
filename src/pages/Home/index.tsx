@@ -11,15 +11,10 @@ import { dashboardPath } from '../../utils/roles'
 import { clearSessionExpired, wasSessionExpired, SESSION_EXPIRED_EVENT } from '../../utils/token'
 import { SHIFT_LABELS, type RegisterPayload, type Shift } from '../../types'
 
-const ROLE_OPTIONS = [
-  { value: 'professor', label: 'Professor' },
-  { value: 'aluno', label: 'Atleta' },
-]
-
 const SHIFT_OPTIONS = Object.entries(SHIFT_LABELS).map(([value, label]) => ({ value, label }))
 
 const REGISTER_INITIAL = {
-  name: '', email: '', telephone: '', password: '', userType: '',
+  name: '', email: '', telephone: '', password: '',
   course: '', shift: '', campus: '',
 }
 const LOGIN_INITIAL = { email: '', password: '' }
@@ -74,14 +69,14 @@ function Home() {
     setLoading(true)
     setError('')
     try {
+      // O cadastro público é só para atletas; professores são criados pelo admin.
       const { course, shift, campus, ...base } = registerForm.values
       const payload: RegisterPayload = {
         ...base,
-        userType: base.userType as RegisterPayload['userType'],
+        userType: 'aluno',
         campus: campus || undefined,
-        ...(base.userType === 'aluno'
-          ? { course: course || undefined, shift: (shift || undefined) as Shift | undefined }
-          : {}),
+        course: course || undefined,
+        shift: (shift || undefined) as Shift | undefined,
       }
       const data = await register(payload)
       signIn(data.access_token, data.user?.userType, data.user?.id)
@@ -123,20 +118,14 @@ function Home() {
       {!isLogin ? (
         <form className="auth-card" onSubmit={handleRegister}>
           <h1>Cadastre-se</h1>
+          <p className="auth-card__hint">Cadastro de atletas. Professores recebem acesso pela administração.</p>
           <Input name="name" type="text" placeholder="Nome" value={registerForm.values.name} onChange={registerForm.handleChange} />
           <Input name="email" type="email" placeholder="Email" value={registerForm.values.email} onChange={registerForm.handleChange} />
           <Input name="telephone" type="tel" placeholder="Telefone" value={registerForm.values.telephone} onChange={registerForm.handleChange} />
           <Input name="password" type="password" placeholder="Senha" value={registerForm.values.password} onChange={registerForm.handleChange} />
-          <Select name="userType" placeholder="Selecione sua função" options={ROLE_OPTIONS} value={registerForm.values.userType} onChange={registerForm.handleChange} />
-          {registerForm.values.userType === 'aluno' && (
-            <>
-              <Input name="course" type="text" placeholder="Curso (ex.: Sistemas de Informação)" value={registerForm.values.course} onChange={registerForm.handleChange} />
-              <Select name="shift" placeholder="Turno" options={SHIFT_OPTIONS} value={registerForm.values.shift} onChange={registerForm.handleChange} />
-            </>
-          )}
-          {registerForm.values.userType && (
-            <Input name="campus" type="text" placeholder="Campus / unidade (opcional)" value={registerForm.values.campus} onChange={registerForm.handleChange} />
-          )}
+          <Input name="course" type="text" placeholder="Curso (ex.: Sistemas de Informação)" value={registerForm.values.course} onChange={registerForm.handleChange} />
+          <Select name="shift" placeholder="Turno" options={SHIFT_OPTIONS} value={registerForm.values.shift} onChange={registerForm.handleChange} />
+          <Input name="campus" type="text" placeholder="Campus / unidade (opcional)" value={registerForm.values.campus} onChange={registerForm.handleChange} />
           {error && <p className="form-error">{error}</p>}
           <Button type="submit" disabled={loading}>{loading ? 'Aguarde...' : 'Cadastrar'}</Button>
           <p className="switch">
